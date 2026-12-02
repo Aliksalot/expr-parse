@@ -1,3 +1,5 @@
+#pragma once
+
 #include<functional>
 #include<map>
 #include<cmath>
@@ -10,7 +12,9 @@ namespace hw1 {
     enum class OpLevel {
         Add, Mult, Pow
     };
-    constexpr const std::array<OpLevel, 3> op_levels = { OpLevel::Pow, OpLevel::Mult, OpLevel::Add };
+    constexpr const std::array<OpLevel, 3> op_levels = {
+	    OpLevel::Pow, OpLevel::Mult, OpLevel::Add 
+    };
 
     enum class OpAssoc {
         Left, Right

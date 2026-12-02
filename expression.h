@@ -1,3 +1,5 @@
+#pragma once
+
 #include"parser/binop.h"
 #include<string>
 #include<memory>
@@ -11,6 +13,8 @@ namespace hw1 {
 	public:
 		virtual int evaluate() const = 0;
 		virtual std::unique_ptr<Expr> clone() const = 0;
+
+		virtual ~Expr() = default;
 	};
 
 	using ExprPtr = std::unique_ptr<Expr>;
@@ -42,9 +46,4 @@ namespace hw1 {
 		ExprPtr clone() const override;
 	};
 
-	using ExprItem = std::variant<ExprPtr, char>;
-
-	void collapse_ops(std::list<ExprItem>& l, const std::vector<const BinOp*>& ops);
-	ExprPtr collapse(std::list<ExprItem>& l);
-	ExprPtr generate_expr(const std::string& s);
 }

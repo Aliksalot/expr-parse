@@ -1,0 +1,118 @@
+
+#include"./tokenizer.h"
+#include"./parser.h"
+#include"../util/exception.h"
+
+namespace hw1{
+
+	Parser::Parser(const std::string& s) {
+		auto tokens = tokenize(s);
+
+		for(const auto& t: tokens) {
+			if(t.t == TokenType::Number) {
+				l_.push_back(std::make_unique<Literal>(atoi(t.val.c_str())));
+			}else if(t.t == TokenType::Bracket ||
+				t.t == TokenType::Operation ||
+				t.t == TokenType::Assign) {
+				l_.push_back(t.val[0]);
+			}
+		}
+	}
+
+	void Parser::resolve_brackets(std::list<ExprItem>& l) {
+		auto it = l.begin();
+		while(it != l.end()) { 
+			char* op_symbol = std::get_if<char>(&*it);
+
+			if(!op_symbol || *op_symbol != ')') { ++it; continue; }
+
+			std::list<ExprItem> exec_list;
+			auto close = it;
+			auto open = close;
+			bool found = false;
+			while(open != l.begin()) {
+				--open;
+				auto *c = std::get_if<char>(&*open);
+				if(!c || *c != '(') continue;
+				found = true; break;
+			}
+			if(!found) throw MissingBracketError("(");
+
+			std::list<ExprItem> group;
+			group.splice(group.begin(), l, std::next(open), close);
+
+			it = l.erase(open);
+			it = l.erase(it);
+
+			ExprPtr collapsed = collapse(group);
+			l.insert(it, ExprItem{std::move(collapsed)});
+		}
+	}
+
+	ExprPtr Parser::generate() {
+		resolve_brackets(l_);
+		
+		return collapse(l_);
+	}
+	
+	void Parser::collapse_op(std::list<ExprItem>& l, const BinOp& op) {
+		const bool right =
+			BinOpReg::instance().assoc(op.level()) == OpAssoc::Right;
+
+		while(true) {
+			auto found_symbol = find_first_op(l, op.symbol(), right);
+
+			if(found_symbol == l.end()) break;
+
+			if(found_symbol == l.begin() || std::next(found_symbol) == l.end()) {
+				throw BadExpression();
+			}
+
+			auto left = std::prev(found_symbol);
+			auto right = std::next(found_symbol);
+			auto* lexpr = std::get_if<ExprPtr>(&*left);
+			auto* rexpr = std::get_if<ExprPtr>(&*right);
+
+			if (!lexpr || !rexpr) throw BadExpression();
+			ExprPtr new_expr = std::make_unique<Binary>(
+					op.symbol(), **lexpr, **rexpr);
+			auto pos = l.erase(left, std::next(right));
+			l.insert(pos, ExprItem{std::move(new_expr)});
+
+		}
+
+
+
+	}
+	void Parser::collapse_ops(std::list<ExprItem>& l, const std::vector<const BinOp*>& ops) {
+		for(const auto& op: ops) {
+			collapse_op(l, *op);
+		}
+	}
+	ExprPtr Parser::collapse(std::list<ExprItem>& l) {
+		for(auto level: op_levels) {
+			collapse_ops(l, BinOpReg::instance().level(level));
+		}
+		if(l.size() != 1) throw BadExpression();
+		auto* e = std::get_if<ExprPtr>(&*l.begin());
+		if(!e) throw BadExpression();
+
+		return std::move(*e);
+	}
+
+	std::list<ExprItem>::iterator Parser::find_first_op(
+			std::list<ExprItem>& l, char sym, bool right) {
+
+		auto target = l.end();
+		for(auto it = l.begin(); it != l.end(); it ++) {
+			char* op_symbol = std::get_if<char>(&*it);
+			if(op_symbol && *op_symbol == sym) {
+				target = it;
+				if(!right) break;
+			}
+
+		}
+		
+		return target;
+	}
+}
