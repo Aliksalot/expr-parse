@@ -1,17 +1,21 @@
 #pragma once
 
+#include"parser/env.h"
 #include"parser/binop.h"
 #include<string>
 #include<memory>
 #include<variant>
 #include<list>
 #include<vector>
+#include<optional>
 
 namespace hw1 {
 
+  using EvalResult = std::optional<int>;
+
 	class Expr {
 	public:
-		virtual int evaluate() const = 0;
+		virtual EvalResult evaluate(Env& env)= 0;
 		virtual std::unique_ptr<Expr> clone() const = 0;
 
 		virtual ~Expr() = default;
@@ -24,7 +28,7 @@ namespace hw1 {
 		int val;
 	public:
 		Literal(int val);
-		int evaluate() const override;
+		EvalResult evaluate(Env& env) override;
 		ExprPtr clone() const override;
 	};
 	class Unary: public Expr {
@@ -33,7 +37,7 @@ namespace hw1 {
 		ExprPtr expr_;
 	public:
 		Unary(char op, const Expr& expr);
-		int evaluate() const override;
+		EvalResult evaluate(Env& env) override;
 		ExprPtr clone() const override;
 	};
 	class Binary: public Expr {
@@ -42,8 +46,16 @@ namespace hw1 {
 		ExprPtr lexpr_, rexpr_;
 	public:
 		Binary(char op, const Expr& lexpr, const Expr& rexpr);
-		int evaluate() const override;
+		EvalResult evaluate(Env& env) override;
 		ExprPtr clone() const override;
 	};
+  class Var: public Expr {
+  private:
+    std::string var_;
+  public:
+    Var(const std::string& var_name);
+    EvalResult evaluate(Env& env) override;
+    ExprPtr clone() const override;
+  };
 
 }

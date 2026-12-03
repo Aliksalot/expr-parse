@@ -3,23 +3,27 @@
 #include<string>
 #include<list>
 #include<variant>
+#include<utility>
 #include"../expression.h"
 #include"./env.h"
 
 namespace hw1 {
 
 	using ExprItem = std::variant<ExprPtr, char>;
+  using ExprVarPair = std::pair<std::string, ExprPtr>;
+  using RowEvalResult = std::optional<std::pair<std::string, int>>;
 
 	class Parser {
 	public:
 		Parser() = default;
-		Parser(const std::string& s);
 
-		int evaluate_last();
+    void dump_env() const;
+
+		RowEvalResult evaluate_first();
 
 		Parser& next_expr(const std::string& s);
 	private:
-		std::vector<ExprPtr> exps_;
+		std::list<ExprVarPair> exps_;
 		Env env_;
 		
 		static void collapse_op(std::list<ExprItem>& l, const BinOp& op);

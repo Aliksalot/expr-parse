@@ -1,11 +1,10 @@
+#include<iostream>
 
 #include"./tokenizer.h"
 #include"./parser.h"
 #include"../util/exception.h"
 
 namespace hw1{
-
-	Parser::Parser(const std::string& s): s_(s) { }
 
 	void Parser::resolve_brackets(std::list<ExprItem>& l) {
 		auto it = l.begin();
@@ -37,7 +36,7 @@ namespace hw1{
 		}
 	}
 
-	ExprPtr Parser::next_expr(const std::string& s) {
+	Parser& Parser::next_expr(const std::string& s) {
 		auto tokens = tokenize(s);
 
 		std::list<ExprItem> l;
@@ -54,7 +53,9 @@ namespace hw1{
 
 		for(auto it = tokens.begin() + 2; it != tokens.end(); it ++) {
 			Token t = *it;
-			if(t.t == TokenType::Number) {
+      if(t.t == TokenType::Word) {
+        l.push_back(std::make_unique<Var>(t.val));
+      }else if(t.t == TokenType::Number) {
 				l.push_back(std::make_unique<Literal>(atoi(t.val.c_str())));
 			}else if(t.t == TokenType::Bracket ||
 				t.t == TokenType::Operation ||
@@ -64,15 +65,30 @@ namespace hw1{
 		}
 		resolve_brackets(l);
 
-		exps_.push_back(collapse(l));
+		exps_.push_back({var_name.val, collapse(l)});
 		
 		return *this;
 	}
 
 
-	int Parser::evaluate_last() {
+	RowEvalResult Parser::evaluate_first() {
+    auto& expr_pair = exps_.front();
 
+    EvalResult eval_result = expr_pair.second->evaluate(env_);
+
+    if(eval_result.has_value()) {
+      env_.set_var(expr_pair.first, eval_result.value());
+      exps_.erase(exps_.begin());
+      return std::pair{expr_pair.first, eval_result.value()};
+    }
+    
+    exps_.push_back(std::pair{expr_pair.first, std::move(expr_pair.second)});
+    return std::nullopt;
 	}
+
+  void Parser::dump_env() const {
+    env_.dump();
+  }
 	
 	void Parser::collapse_op(std::list<ExprItem>& l, const BinOp& op) {
 		const bool right =
@@ -97,10 +113,7 @@ namespace hw1{
 					op.symbol(), **lexpr, **rexpr);
 			auto pos = l.erase(left, std::next(right));
 			l.insert(pos, ExprItem{std::move(new_expr)});
-
 		}
-
-
 
 	}
 	void Parser::collapse_ops(std::list<ExprItem>& l, const std::vector<const BinOp*>& ops) {

@@ -13,10 +13,16 @@ int main() {
 	while(true) {
 		std::string str;
 		std::getline(std::cin, str);
-		auto r = p.next_expr(str).generate();
+		p.next_expr(str);
 		auto tokens = tokenize(str);
 		for(auto t: tokens)
 			std::cout << stringify_token(t.t) << " " << t.val << '\n';
-		std::cout << "result: " << r->evaluate() << std::endl;
+    auto r = p.evaluate_first();
+    if(r.has_value()) {
+      std::cout << r.value().first << ": " << r.value().second << std::endl;
+    }else {
+      std::cout << "yok" << std::endl;
+    }
+    //p.dump_env();
 	}
 }

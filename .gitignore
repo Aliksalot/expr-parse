@@ -1,4 +1,5 @@
 *.ssh
+*.sh
 *.out
 *.exe
 .vscode/
