@@ -4,6 +4,7 @@
 #include<list>
 #include<variant>
 #include"../expression.h"
+#include"./env.h"
 
 namespace hw1 {
 
@@ -11,11 +12,15 @@ namespace hw1 {
 
 	class Parser {
 	public:
+		Parser() = default;
 		Parser(const std::string& s);
 
-		ExprPtr generate();
+		int evaluate_last();
+
+		Parser& next_expr(const std::string& s);
 	private:
-		std::list<ExprItem> l_;
+		std::vector<ExprPtr> exps_;
+		Env env_;
 		
 		static void collapse_op(std::list<ExprItem>& l, const BinOp& op);
 		static void collapse_ops(std::list<ExprItem>& l, const std::vector<const BinOp*>& ops);

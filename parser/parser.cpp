@@ -5,19 +5,7 @@
 
 namespace hw1{
 
-	Parser::Parser(const std::string& s) {
-		auto tokens = tokenize(s);
-
-		for(const auto& t: tokens) {
-			if(t.t == TokenType::Number) {
-				l_.push_back(std::make_unique<Literal>(atoi(t.val.c_str())));
-			}else if(t.t == TokenType::Bracket ||
-				t.t == TokenType::Operation ||
-				t.t == TokenType::Assign) {
-				l_.push_back(t.val[0]);
-			}
-		}
-	}
+	Parser::Parser(const std::string& s): s_(s) { }
 
 	void Parser::resolve_brackets(std::list<ExprItem>& l) {
 		auto it = l.begin();
@@ -49,10 +37,41 @@ namespace hw1{
 		}
 	}
 
-	ExprPtr Parser::generate() {
-		resolve_brackets(l_);
+	ExprPtr Parser::next_expr(const std::string& s) {
+		auto tokens = tokenize(s);
+
+		std::list<ExprItem> l;
+
+		// Every line begins with setting a variable
+
+		if(tokens.size() < 3) throw BadExpression("Expected <var> = <expression>");
+
+		Token var_name = tokens[0];
+
+		if(var_name.t != TokenType::Word || tokens[1].t != TokenType::Assign) 
+			throw BadExpression("Expected <var> = <expression>");
+
+
+		for(auto it = tokens.begin() + 2; it != tokens.end(); it ++) {
+			Token t = *it;
+			if(t.t == TokenType::Number) {
+				l.push_back(std::make_unique<Literal>(atoi(t.val.c_str())));
+			}else if(t.t == TokenType::Bracket ||
+				t.t == TokenType::Operation ||
+				t.t == TokenType::Assign) {
+				l.push_back(t.val[0]);
+			}
+		}
+		resolve_brackets(l);
+
+		exps_.push_back(collapse(l));
 		
-		return collapse(l_);
+		return *this;
+	}
+
+
+	int Parser::evaluate_last() {
+
 	}
 	
 	void Parser::collapse_op(std::list<ExprItem>& l, const BinOp& op) {
