@@ -72,14 +72,16 @@ namespace hw1{
 
 
 	RowEvalResult Parser::evaluate_first() {
+    //TODO Vij claude chat-a
     auto& expr_pair = exps_.front();
 
     EvalResult eval_result = expr_pair.second->evaluate(env_);
 
     if(eval_result.has_value()) {
       env_.set_var(expr_pair.first, eval_result.value());
+      auto new_pair = std::pair{expr_pair.first, eval_result.value()};
       exps_.erase(exps_.begin());
-      return std::pair{expr_pair.first, eval_result.value()};
+      return new_pair;
     }
     
     exps_.push_back(std::pair{expr_pair.first, std::move(expr_pair.second)});
@@ -90,9 +92,9 @@ namespace hw1{
     env_.dump();
   }
 	
-	void Parser::collapse_op(std::list<ExprItem>& l, const BinOp& op) {
+	void Parser::collapse_op(std::list<ExprItem>& l, const Op& op) {
 		const bool right =
-			BinOpReg::instance().assoc(op.level()) == OpAssoc::Right;
+			OpReg::instance().assoc(op.level()) == OpAssoc::Right;
 
 		while(true) {
 			auto found_symbol = find_first_op(l, op.symbol(), right);
@@ -116,14 +118,38 @@ namespace hw1{
 		}
 
 	}
-	void Parser::collapse_ops(std::list<ExprItem>& l, const std::vector<const BinOp*>& ops) {
+	void Parser::collapse_ops(std::list<ExprItem>& l, const std::vector<const Op*>& ops) {
 		for(const auto& op: ops) {
 			collapse_op(l, *op);
 		}
 	}
+
+  void Parser::collapse_unary_op(std::list<ExprItem>& l, const Op& op) {
+    auto it = l.end();
+    while (it != l.begin()) {
+        --it;
+        auto* ch = std::get_if<char>(&*it);
+        if (!ch || *ch != op.symbol()) continue;
+
+        if (it != l.begin() && std::get_if<ExprPtr>(&*std::prev(it))) continue;
+
+        auto next = std::next(it);
+        if (next == l.end()) throw BadExpression("Expected an operand after unary operator");
+        auto* operand = std::get_if<ExprPtr>(&*next);
+        if (!operand) throw BadExpression("Expected an operand after unary operator");
+
+        ExprPtr node = std::make_unique<Unary>(op.symbol(), **operand);
+        auto pos = l.erase(it, std::next(next));
+        it = l.insert(pos, ExprItem{std::move(node)});
+    }
+}
+
 	ExprPtr Parser::collapse(std::list<ExprItem>& l) {
+    for(auto op: OpReg::instance().unary()) {
+      collapse_unary_op(l, *op);
+    }
 		for(auto level: op_levels) {
-			collapse_ops(l, BinOpReg::instance().level(level));
+			collapse_ops(l, OpReg::instance().level(level));
 		}
 		if(l.size() != 1) throw BadExpression();
 		auto* e = std::get_if<ExprPtr>(&*l.begin());

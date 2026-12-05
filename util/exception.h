@@ -17,9 +17,9 @@ namespace hw1 {
 		std::string op_;
 	};
 
-	class UnknownUniaryOperation: public ParseError {
-		UnknownUniaryOperation(const std::string& op) :
-			ParseError("Unknown uniary operation: '" + op + "'") { }
+	class UnknownUnaryOperation: public ParseError {
+		UnknownUnaryOperation(const std::string& op) :
+			ParseError("Unknown unary operation: '" + op + "'") { }
 		const std::string op() const { return op_; };
 	private:
 		std::string op_;

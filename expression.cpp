@@ -19,13 +19,19 @@ namespace hw1 {
 	std::unique_ptr<Expr> Literal::clone() const {
 		return std::make_unique<Literal>(val);
 	}
+  std::string Literal::to_string() const {
+    return std::to_string(val);
+  }
 
 	Unary::Unary(char op, const Expr& expr): op_(op), expr_(expr.clone()) { };
 	std::unique_ptr<Expr> Unary::clone() const {
 		return std::make_unique<Unary>(op_, *expr_);
 	}
+  std::string Unary::to_string() const {
+    return std::string(1, op_) + expr_->to_string();
+  }
   EvalResult Unary::evaluate(Env& env) {
-		auto op = BinOpReg::instance().find(op_);
+		auto op = OpReg::instance().find(op_);
 		if(!op) throw UnknownBinaryOperation(std::string(1, op_));
 
     auto ev_res = expr_->evaluate(env);
@@ -42,7 +48,7 @@ namespace hw1 {
 		return std::make_unique<Binary>(op_, *lexpr_, *rexpr_);
 	}
 	EvalResult Binary::evaluate(Env& env) {
-		auto op = BinOpReg::instance().find(op_);
+		auto op = OpReg::instance().find(op_);
 		if(!op) throw UnknownBinaryOperation(std::string(1, op_));
 
     auto lev_res = lexpr_->evaluate(env);
@@ -63,6 +69,10 @@ namespace hw1 {
 		return std::nullopt;
 	}
 
+  std::string Binary::to_string() const {
+    return lexpr_->to_string() + std::string(1, op_) + rexpr_->to_string();
+  }
+
   Var::Var(const std::string& var_name): var_(var_name) { };
   EvalResult Var::evaluate(Env& env) { 
     return env.get_var(var_);
@@ -70,6 +80,10 @@ namespace hw1 {
 
   ExprPtr Var::clone() const {
     return std::make_unique<Var>(var_);
+  }
+
+  std::string Var::to_string() const {
+    return var_;
   }
 
 

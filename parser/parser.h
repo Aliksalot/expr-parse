@@ -26,9 +26,10 @@ namespace hw1 {
 		std::list<ExprVarPair> exps_;
 		Env env_;
 		
-		static void collapse_op(std::list<ExprItem>& l, const BinOp& op);
-		static void collapse_ops(std::list<ExprItem>& l, const std::vector<const BinOp*>& ops);
+		static void collapse_op(std::list<ExprItem>& l, const Op& op);
+		static void collapse_ops(std::list<ExprItem>& l, const std::vector<const Op*>& ops);
 		static void resolve_brackets(std::list<ExprItem>& l);
+    static void collapse_unary_op(std::list<ExprItem>& l, const Op& op);
 
 		static ExprPtr collapse(std::list<ExprItem>& l);
 		static std::list<ExprItem>::iterator find_first_op(

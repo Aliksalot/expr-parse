@@ -7,7 +7,7 @@
 
 namespace hw1 {
 
-    using BinOpFunc = std::function<int(int, int)>;
+    using OpFunc = std::function<int(int, int)>;
 
     enum class OpLevel {
         Add, Mult, Pow
@@ -20,34 +20,39 @@ namespace hw1 {
         Left, Right
     };
 
-    class BinOp {
+    class Op {
     public: 
-        BinOp(char symbol, OpLevel ol, BinOpFunc op):
-            symbol_(symbol), ol_(ol), exec(op) { }
+        Op(char symbol, OpLevel ol, OpFunc op, bool unary = false):
+            symbol_(symbol), ol_(ol), exec(op), unary_(unary) { }
+        
+        static Op make_unary(char symbol, OpLevel ol, OpFunc op) {
+          return Op(symbol, ol, op, true); }
         
         char symbol() const { return symbol_; }
         OpLevel level() const { return ol_; }
+        bool unary() const { return unary_; }
 
-        const BinOpFunc exec;
+        const OpFunc exec;
     private:
         OpAssoc assoc_;
         OpLevel ol_;
         char symbol_;
+        bool unary_;
     };
     
-    class BinOpReg {
+    class OpReg {
     public:
-        static const BinOpReg& instance() {
-            static const BinOpReg reg;
+        static const OpReg& instance() {
+            static const OpReg reg;
             return reg;
         }
-        const BinOp* find(char symbol) const {
+        const Op* find(char symbol) const {
             auto it = ops_.find(symbol);
             return it == ops_.end() ? nullptr : &it->second;
         }
 
-        std::vector<const BinOp*> level(OpLevel ol) const {
-            std::vector<const BinOp*> r;
+        std::vector<const Op*> level(OpLevel ol) const {
+            std::vector<const Op*> r;
             for(const auto& e: ops_) {
                 if(e.second.level() == ol) {
                     r.push_back(&e.second);
@@ -55,6 +60,17 @@ namespace hw1 {
             }
             return r;
         }
+
+        std::vector<const Op*> unary() const {
+            std::vector<const Op*> r;
+            for(const auto& e: ops_) {
+                if(e.second.unary()) {
+                    r.push_back(&e.second);
+                }
+            }
+            return r;
+        }
+
         OpAssoc assoc(OpLevel ol) const {
             switch(ol) {
                 case OpLevel::Add: return OpAssoc::Left;
@@ -63,17 +79,18 @@ namespace hw1 {
             }
             throw "Unreachable";
         }
+
     private:
-        BinOpReg() {
-            add(BinOp('+', OpLevel::Add, [](int a, int b){ return a + b; }));
-            add(BinOp('-', OpLevel::Add, [](int a, int b){ return a - b; }));
-            add(BinOp('/', OpLevel::Mult, [](int a, int b){ return a / b; }));
-            add(BinOp('*', OpLevel::Mult, [](int a, int b){ return a * b; }));
-            add(BinOp('^', OpLevel::Pow, [](int a, int b){ return std::pow(a,b); }));
+        OpReg() {
+            add(Op::make_unary('+', OpLevel::Add,  [](int a, int b){ return a + b; }));
+            add(Op::make_unary('-', OpLevel::Add,  [](int a, int b){ return a - b; }));
+            add(Op('/', OpLevel::Mult, [](int a, int b){ return a / b; }));
+            add(Op('*', OpLevel::Mult, [](int a, int b){ return a * b; }));
+            add(Op('^', OpLevel::Pow,  [](int a, int b){ return std::pow(a,b); }));
         }
 
-        void add(const BinOp& op) { ops_.emplace(op.symbol(), op); }
+        void add(const Op& op) { ops_.emplace(op.symbol(), op); }
 
-        std::map<char, BinOp> ops_;
+        std::map<char, Op> ops_;
     };
 }

@@ -17,6 +17,7 @@ namespace hw1 {
 	public:
 		virtual EvalResult evaluate(Env& env)= 0;
 		virtual std::unique_ptr<Expr> clone() const = 0;
+    virtual std::string to_string() const = 0;
 
 		virtual ~Expr() = default;
 	};
@@ -30,6 +31,7 @@ namespace hw1 {
 		Literal(int val);
 		EvalResult evaluate(Env& env) override;
 		ExprPtr clone() const override;
+    std::string to_string() const override;
 	};
 	class Unary: public Expr {
 	private:
@@ -39,6 +41,7 @@ namespace hw1 {
 		Unary(char op, const Expr& expr);
 		EvalResult evaluate(Env& env) override;
 		ExprPtr clone() const override;
+    std::string to_string() const override;
 	};
 	class Binary: public Expr {
 	private:
@@ -48,6 +51,7 @@ namespace hw1 {
 		Binary(char op, const Expr& lexpr, const Expr& rexpr);
 		EvalResult evaluate(Env& env) override;
 		ExprPtr clone() const override;
+    std::string to_string() const override;
 	};
   class Var: public Expr {
   private:
@@ -56,6 +60,7 @@ namespace hw1 {
     Var(const std::string& var_name);
     EvalResult evaluate(Env& env) override;
     ExprPtr clone() const override;
+    std::string to_string() const override;
   };
 
 }
