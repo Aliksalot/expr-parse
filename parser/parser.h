@@ -10,8 +10,16 @@
 namespace hw1 {
 
 	using ExprItem = std::variant<ExprPtr, char>;
-  using ExprVarPair = std::pair<std::string, ExprPtr>;
-  using RowEvalResult = std::optional<std::pair<std::string, int>>;
+
+  struct ExprWithVar {
+    std::string var_name;
+    ExprPtr expr_ptr;
+  };
+  
+  struct RowEvalResult {
+    std::string var_name;
+    int value;
+  };
 
 	class Parser {
 	public:
@@ -19,11 +27,11 @@ namespace hw1 {
 
     void dump_env() const;
 
-		RowEvalResult evaluate_first();
+    std::optional<RowEvalResult> evaluate_first();
 
 		Parser& next_expr(const std::string& s);
 	private:
-		std::list<ExprVarPair> exps_;
+		std::list<ExprWithVar> exps_;
 		Env env_;
 		
 		static void collapse_op(std::list<ExprItem>& l, const Op& op);

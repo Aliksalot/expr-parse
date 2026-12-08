@@ -19,7 +19,7 @@ int main() {
 			std::cout << stringify_token(t.t) << " " << t.val << '\n';
     auto r = p.evaluate_first();
     if(r.has_value()) {
-      std::cout << r.value().first << ": " << r.value().second << std::endl;
+      std::cout << r.value().var_name << ": " << r.value().value << std::endl;
     }else {
       std::cout << "yok" << std::endl;
     }

@@ -1,4 +1,5 @@
 #include<iostream>
+#include<optional>
 
 #include"./tokenizer.h"
 #include"./parser.h"
@@ -6,9 +7,13 @@
 
 namespace hw1{
 
+  void Parser::resolve_functions(std::list<ExprItem>& l) {
+
+  }
+
 	void Parser::resolve_brackets(std::list<ExprItem>& l) {
 		auto it = l.begin();
-		while(it != l.end()) { 
+		while(it != l.end()) {
 			char* op_symbol = std::get_if<char>(&*it);
 
 			if(!op_symbol || *op_symbol != ')') { ++it; continue; }
@@ -50,7 +55,6 @@ namespace hw1{
 		if(var_name.t != TokenType::Word || tokens[1].t != TokenType::Assign) 
 			throw BadExpression("Expected <var> = <expression>");
 
-
 		for(auto it = tokens.begin() + 2; it != tokens.end(); it ++) {
 			Token t = *it;
       if(t.t == TokenType::Word) {
@@ -71,20 +75,27 @@ namespace hw1{
 	}
 
 
-	RowEvalResult Parser::evaluate_first() {
+  std::optional<RowEvalResult> Parser::evaluate_first() {
     //TODO Vij claude chat-a
-    auto& expr_pair = exps_.front();
+    auto expr = ExprWithVar{
+      exps_.front().var_name,
+      std::move(exps_.front().expr_ptr)};
 
-    EvalResult eval_result = expr_pair.second->evaluate(env_);
+    exps_.erase(exps_.begin());
+
+    EvalResult eval_result = expr.expr_ptr->evaluate(env_);
 
     if(eval_result.has_value()) {
-      env_.set_var(expr_pair.first, eval_result.value());
-      auto new_pair = std::pair{expr_pair.first, eval_result.value()};
-      exps_.erase(exps_.begin());
+      auto res_value = eval_result.value();
+      env_.set_var(expr.var_name, res_value);
+      auto new_pair = RowEvalResult{expr.var_name, res_value};
+
       return new_pair;
     }
     
-    exps_.push_back(std::pair{expr_pair.first, std::move(expr_pair.second)});
+    exps_.push_back(ExprWithVar{ 
+        std::move(expr.var_name),
+        std::move(expr.expr_ptr) });
     return std::nullopt;
 	}
 
